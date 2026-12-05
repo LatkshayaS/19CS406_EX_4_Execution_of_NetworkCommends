@@ -73,7 +73,6 @@ while True:
 
     finally:
         c.close()
-
 ```
 clent:
 ```
