@@ -1,7 +1,8 @@
 # 19CS406_Ex_4.Execution_of_NetworkCommands
 ## AIM :Use of Network commands in Real Time environment
 ## Software : Command Prompt And Network Protocol Analyzer
-## Procedure: To do this EXPERIMENT- follows these steps:
+## Procedure: 
+To do this EXPERIMENT- follows these steps:
 <BR>
 In this EXPERIMENT- students have to understand basic networking commands e.g cpdump, netstat, ifconfig, nslookup ,traceroute and also Capture ping and traceroute PDUs using a network protocol analyzer 
 <BR>
@@ -25,85 +26,56 @@ This commands includes
 <BR>
 • Other IP Commands e.g. show ip route etc.
 <BR>
-##Program:
-server:
+
+## Program
+CLIENT
 ```
 import socket
-
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-server.bind(("localhost", 8081))
-server.listen(1)
-
-print("Server running on http://localhost:8081...")
-
+client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+client.connect(('localhost', 12345))
+print("Connected to Server")
 while True:
-    c, addr = server.accept()
-    try:
-        request = c.recv(1024).decode()
-        if not request:
-            c.close()
-            continue
+    command = input("Enter Network Command: ")
 
-        print("\n--- Request Received ---")
-        print(request)
-
-        if "GET" in request:
-            try:
-                with open("index.html", "r") as f:
-                    data = f.read()
-                response = (
-                    "HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n"
-                    + data
-                )
-            except FileNotFoundError:
-                response = (
-                    "HTTP/1.1 404 Not Found\r\n\r\n<h1>404 File Not"
-                    " Found</h1>"
-                )
-            c.send(response.encode())
-
-        elif "POST" in request:
-            parts = request.split("\n\n", 1)
-            data = parts[1] if len(parts) > 1 else ""
-            with open("upload.txt", "w") as f:
-                f.write(data)
-            response = "HTTP/1.1 200 OK\r\n\r\nFile Uploaded"
-            c.send(response.encode())
-
-    finally:
-        c.close()
+    client.send(command.encode())
+    if command.lower() == "exit":
+        break
+    result = client.recv(4096).decode()
+    print("Server Output:")
+    print(result)
+client.close()
 ```
-clent:
+SERVER
 ```
+
 import socket
-
-
-def send_get():
-    s = socket.socket()
-    s.connect(("localhost", 8081))
-    s.send("GET / HTTP/1.1\r\nHost: localhost\r\n\r\n".encode())
-    print("--- GET Response ---")
-    print(s.recv(1024).decode())
-    s.close()
-
-
-def send_post(data_to_send):
-    s = socket.socket()
-    s.connect(("localhost", 8081))
-    request = f"POST / HTTP/1.1\r\nHost: localhost\r\n\r\n{data_to_send}"
-    s.send(request.encode())
-    print("--- POST Response ---")
-    print(s.recv(1024).decode())
-    s.close()
-
-
-if __name__ == "__main__":
-    send_get()
-    send_post("Hello, this text is uploaded from client!")
+import subprocess
+server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+server.bind(('localhost', 12345))
+server.listen(1)
+print("Server is waiting for client...")
+conn, addr = server.accept()
+print("Client connected:", addr)
+while True:
+    command = conn.recv(1024).decode()
+    if command.lower() == "exit":
+        break
+    try:
+        result = subprocess.check_output(
+            command,
+            shell=True,
+            stderr=subprocess.STDOUT
+        )
+        conn.send(result)
+    except subprocess.CalledProcessError as e:
+        conn.send(e.output)
+conn.close()
+server.close()
 ```
+
 ## Output
-![output](output.png)
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/4f3e0c72-ecf1-4344-9ef0-36a2687ec2c4" />
+
 
 ## Result
 Thus Execution of Network commands Performed 
